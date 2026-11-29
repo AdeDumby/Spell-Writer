@@ -4,6 +4,7 @@ import {
   LAYOUTS,
   autoBits,
   choiceCats,
+  defaultSchools,
   isText,
   mk,
   mkText,
@@ -16,7 +17,7 @@ import { exportText, importText } from "../lib/platform.js";
 import { useStore } from "../store.jsx";
 
 export default function Settings() {
-  const { data, setCategories, resetCategories, setDefaultLayout, setDefaultColors, replaceAll } = useStore();
+  const { data, setCategories, setSchools, resetCategories, setDefaultLayout, setDefaultColors, replaceAll } = useStore();
   const { categories } = data;
   // Only choice categories are drawn in the glyph, so only they have a colour.
   const choice = choiceCats(categories);
@@ -180,6 +181,39 @@ export default function Settings() {
         </section>
 
         <aside>
+          <div className="card">
+            <h3>Schools</h3>
+            <p className="hint">
+              The schools a spell can belong to, picked in the Quill. A school is only a label for sorting
+              and filtering your Spellbook: it is not a category, so it never changes the binary, the glyph
+              or the exported pages. Spells keep the school they were saved with if you rename or remove it here.
+            </p>
+            {data.schools.map((name, i) => (
+              <div className="field" key={i}>
+                <input
+                  value={name}
+                  placeholder="School name"
+                  onChange={(e) => setSchools((xs) => xs.map((x, k) => (k === i ? e.target.value : x)))}
+                />
+                <button onClick={() => setSchools((xs) => moveItem(xs, i, -1))}>↑</button>
+                <button onClick={() => setSchools((xs) => moveItem(xs, i, 1))}>↓</button>
+                <button onClick={() => setSchools((xs) => xs.filter((_, k) => k !== i))}>✕</button>
+              </div>
+            ))}
+            <div className="toolbar">
+              <button className="add" onClick={() => setSchools((xs) => [...xs, ""])}>
+                + school
+              </button>
+              <button
+                onClick={() => {
+                  if (window.confirm("Replace your schools with the default eight?")) setSchools(() => defaultSchools());
+                }}
+              >
+                Restore defaults
+              </button>
+            </div>
+          </div>
+
           <div className="card">
             <h3>Default representation</h3>
             <p className="hint">Used for new spells. Each spell can still pick its own.</p>

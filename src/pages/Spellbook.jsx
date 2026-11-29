@@ -14,6 +14,7 @@ function SpellCard({ spell, onEdit, onDelete, onLayout }) {
         <h3>{spell.name}</h3>
         <span className="muted">{new Date(spell.updatedAt).toLocaleDateString()}</span>
       </div>
+      {spell.school && <span className="school-tag">{spell.school}</span>}
 
       <Glyph parts={spell.parts} layout={spell.layout} colors={colors} className="glyph thumb" />
       <Binary parts={spell.parts} colors={colors} size="sm" />
@@ -57,21 +58,31 @@ function SpellCard({ spell, onEdit, onDelete, onLayout }) {
 export default function Spellbook() {
   const { data, setDraft, setPage, deleteSpell, patchSpell } = useStore();
   const [query, setQuery] = useState("");
+  const [school, setSchool] = useState(""); // "" = every school
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = [...data.spells].sort((a, b) => b.updatedAt - a.updatedAt);
+    const list = [...data.spells]
+      .filter((s) => !school || s.school === school)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
     if (!q) return list;
     return list.filter(
       (s) =>
         s.name.toLowerCase().includes(q) ||
+        (s.school ?? "").toLowerCase().includes(q) ||
         s.notes.toLowerCase().includes(q) ||
         (s.preamble ?? "").toLowerCase().includes(q) ||
         (s.texts ?? []).some((t) => t.value.toLowerCase().includes(q)) ||
         binaryOf(s.parts).includes(q) ||
         s.parts.some((p) => p.field.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
     );
-  }, [data.spells, query]);
+  }, [data.spells, query, school]);
+
+  // Schools offered in the filter: the configured ones plus any that saved spells still carry.
+  const schoolsInUse = useMemo(
+    () => [...new Set([...data.schools, ...data.spells.map((s) => s.school)])].filter((x) => x && x.trim()),
+    [data.schools, data.spells]
+  );
 
   const edit = (spell) => {
     const { selection, problems } = selectionFromParts(data.categories, spell.parts);
@@ -87,6 +98,7 @@ export default function Spellbook() {
     setDraft({
       editingId: spell.id,
       name: spell.name,
+      school: spell.school ?? "",
       preamble: spell.preamble ?? "",
       notes: spell.notes,
       selection,
@@ -111,6 +123,16 @@ export default function Spellbook() {
           </p>
         </div>
         <div className="toolbar">
+          {schoolsInUse.length > 0 && (
+            <select value={school} onChange={(e) => setSchool(e.target.value)} aria-label="Filter by school">
+              <option value="">All schools</option>
+              {schoolsInUse.map((x) => (
+                <option key={x} value={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             className="search"
             value={query}
@@ -120,7 +142,7 @@ export default function Spellbook() {
           <button
             className="primary"
             onClick={() => {
-              setDraft({ editingId: null, name: "", preamble: "", notes: "", selection: {}, texts: {}, layout: null, colors: null });
+              setDraft({ editingId: null, name: "", school: "", preamble: "", notes: "", selection: {}, texts: {}, layout: null, colors: null });
               setPage("quill");
             }}
           >
@@ -137,7 +159,7 @@ export default function Spellbook() {
           </button>
         </div>
       ) : shown.length === 0 ? (
-        <p className="hint">No spell matches “{query}”.</p>
+        <p className="hint">No spell matches{query ? ` “${query}”` : ""}{school ? ` in ${school}` : ""}.</p>
       ) : (
         <div className="grid">
           {shown.map((s) => (

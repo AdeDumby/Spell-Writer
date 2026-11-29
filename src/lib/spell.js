@@ -8,7 +8,11 @@
 /*    kind "text": free text (e.g. Pronunciation). It is written on the */
 /*      page but is NOT part of the binary or the glyph.               */
 /*                                                                     */
-/*  spell = { id, name, preamble, notes, layout, colors,               */
+/*  school: a spell-level tag picked from data.schools (a plain list   */
+/*    of names set in Settings). It is NOT a category: it is not in    */
+/*    the binary, the glyph or the exported pages.                     */
+/*                                                                     */
+/*  spell = { id, name, school, preamble, notes, layout, colors,       */
 /*            createdAt, updatedAt,                                    */
 /*            parts: [{ categoryId, category, field, bits, order }],   */
 /*            texts: [{ categoryId, category, value, order }] }        */
@@ -43,6 +47,18 @@ export const defaultCategories = () => [
   mk("Size", ["Tiny", "Small", "Medium", "Large"]),
   mk("Distance", ["Touch", "Short", "Medium", "Long"]),
   mk("Speed", ["Slow", "Normal", "Fast", "Instant"]),
+];
+
+/** The schools a spell can belong to until the user edits the list in Settings. */
+export const defaultSchools = () => [
+  "Abjuration",
+  "Conjuration",
+  "Divination",
+  "Enchantment",
+  "Evocation",
+  "Illusion",
+  "Necromancy",
+  "Transmutation",
 ];
 
 export const autoBits = (n) => Math.max(1, Math.ceil(Math.log2(Math.max(n, 1))));
@@ -271,8 +287,14 @@ function normalizeBook(raw, knownSpellIds) {
 /*  Loading                                                            */
 /* ------------------------------------------------------------------ */
 
-// 1: original data   2: text categories (Pronunciation) and books
-export const DATA_VERSION = 2;
+// 1: original data   2: text categories (Pronunciation) and books   3: schools
+export const DATA_VERSION = 3;
+
+/** A clean list of unique, non-empty school names (blank rows are kept while editing in Settings). */
+const normalizeSchools = (raw) => {
+  if (!Array.isArray(raw)) return defaultSchools();
+  return raw.map((x) => String(x ?? ""));
+};
 
 /** Clean up anything loaded from disk or imported from a backup. */
 export function normalizeData(raw) {
@@ -283,6 +305,7 @@ export function normalizeData(raw) {
       categories: fallbackCats,
       defaultLayout: "line",
       defaultColors: defaultScheme(),
+      schools: defaultSchools(),
       spells: [],
       books: [],
     };
@@ -319,6 +342,7 @@ export function normalizeData(raw) {
     .map((s) => ({
       id: s.id,
       name: String(s.name ?? "Untitled spell"),
+      school: String(s.school ?? ""),
       preamble: String(s.preamble ?? ""),
       notes: String(s.notes ?? ""),
       layout: LAYOUTS[s.layout] ? s.layout : "line",
@@ -352,6 +376,7 @@ export function normalizeData(raw) {
     categories,
     defaultLayout: LAYOUTS[raw.defaultLayout] ? raw.defaultLayout : "line",
     defaultColors: normalizeScheme(raw.defaultColors),
+    schools: normalizeSchools(raw.schools),
     spells,
     books,
   };
