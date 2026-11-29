@@ -17,6 +17,7 @@ export const useStore = () => useContext(Ctx);
 export const emptyDraft = () => ({
   editingId: null, // id of the spell being edited, or null for a new one
   name: "",
+  school: "", // one of data.schools, or "" for none; a tag only, never part of the binary or the page
   preamble: "", // short opening words, shown right under the title on the PDF
   notes: "", // the description
   selection: {}, // { categoryId: fieldIndex }
@@ -54,6 +55,7 @@ export function StoreProvider({ children }) {
     () => ({
       setCategories: (fn) => setData((d) => ({ ...d, categories: fn(d.categories) })),
       resetCategories: () => setData((d) => ({ ...d, categories: defaultCategories() })),
+      setSchools: (fn) => setData((d) => ({ ...d, schools: fn(d.schools) })),
       setDefaultLayout: (defaultLayout) => setData((d) => ({ ...d, defaultLayout })),
       setDefaultColors: (defaultColors) => setData((d) => ({ ...d, defaultColors })),
 

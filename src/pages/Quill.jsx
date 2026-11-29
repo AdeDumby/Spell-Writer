@@ -44,6 +44,7 @@ export default function Quill() {
     saveSpell({
       id: keepId ? existing.id : uid(),
       name: draft.name.trim() || `Spell ${spells.length + (keepId ? 0 : 1)}`,
+      school: draft.school,
       preamble: draft.preamble,
       notes: draft.notes,
       layout,
@@ -94,6 +95,22 @@ export default function Quill() {
               onChange={(e) => patch({ name: e.target.value })}
               placeholder={`Spell ${spells.length + 1}`}
             />
+          </label>
+
+          <label className="stack">
+            <span className="label">School</span>
+            <select value={draft.school} onChange={(e) => patch({ school: e.target.value })}>
+              <option value="">— none —</option>
+              {/* A school that was since removed from Settings stays selectable on spells that have it. */}
+              {draft.school && !data.schools.includes(draft.school) && (
+                <option value={draft.school}>{draft.school}</option>
+              )}
+              {[...new Set(data.schools.filter((x) => x.trim()))].map((x) => (
+                <option key={x} value={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
           </label>
 
           <div className="selects">
