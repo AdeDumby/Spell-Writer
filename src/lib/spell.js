@@ -12,7 +12,9 @@
 /*    of names set in Settings). It is NOT a category: it is not in    */
 /*    the binary, the glyph or the exported pages.                     */
 /*                                                                     */
-/*  spell = { id, name, school, preamble, notes, layout, colors,       */
+/*  path: a second tag exactly like school, from data.paths.          */
+/*                                                                     */
+/*  spell = { id, name, school, path, preamble, notes, layout, colors,       */
 /*            createdAt, updatedAt,                                    */
 /*            parts: [{ categoryId, category, field, bits, order }],   */
 /*            texts: [{ categoryId, category, value, order }] }        */
@@ -60,6 +62,9 @@ export const defaultSchools = () => [
   "Necromancy",
   "Transmutation",
 ];
+
+/** The paths a spell can follow until the user edits the list in Settings. */
+export const defaultPaths = () => ["Light", "Shadow", "Nature", "Arcane"];
 
 export const autoBits = (n) => Math.max(1, Math.ceil(Math.log2(Math.max(n, 1))));
 export const widthOf = (c) => (isText(c) ? 0 : Math.max(autoBits(c.fields.length), c.bits || 0));
@@ -287,8 +292,8 @@ function normalizeBook(raw, knownSpellIds) {
 /*  Loading                                                            */
 /* ------------------------------------------------------------------ */
 
-// 1: original data   2: text categories (Pronunciation) and books   3: schools
-export const DATA_VERSION = 3;
+// 1: original data   2: text categories (Pronunciation) and books   3: schools   4: paths
+export const DATA_VERSION = 4;
 
 /** A clean list of unique, non-empty school names (blank rows are kept while editing in Settings). */
 const normalizeSchools = (raw) => {
@@ -306,6 +311,7 @@ export function normalizeData(raw) {
       defaultLayout: "line",
       defaultColors: defaultScheme(),
       schools: defaultSchools(),
+      paths: defaultPaths(),
       spells: [],
       books: [],
     };
@@ -343,6 +349,7 @@ export function normalizeData(raw) {
       id: s.id,
       name: String(s.name ?? "Untitled spell"),
       school: String(s.school ?? ""),
+      path: String(s.path ?? ""),
       preamble: String(s.preamble ?? ""),
       notes: String(s.notes ?? ""),
       layout: LAYOUTS[s.layout] ? s.layout : "line",
@@ -377,6 +384,7 @@ export function normalizeData(raw) {
     defaultLayout: LAYOUTS[raw.defaultLayout] ? raw.defaultLayout : "line",
     defaultColors: normalizeScheme(raw.defaultColors),
     schools: normalizeSchools(raw.schools),
+    paths: Array.isArray(raw.paths) ? raw.paths.map((x) => String(x ?? "")) : defaultPaths(),
     spells,
     books,
   };

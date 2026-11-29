@@ -14,7 +14,12 @@ function SpellCard({ spell, onEdit, onDelete, onLayout }) {
         <h3>{spell.name}</h3>
         <span className="muted">{new Date(spell.updatedAt).toLocaleDateString()}</span>
       </div>
-      {spell.school && <span className="school-tag">{spell.school}</span>}
+      {(spell.school || spell.path) && (
+        <div className="tags">
+          {spell.school && <span className="school-tag">{spell.school}</span>}
+          {spell.path && <span className="school-tag path-tag">{spell.path}</span>}
+        </div>
+      )}
 
       <Glyph parts={spell.parts} layout={spell.layout} colors={colors} className="glyph thumb" />
       <Binary parts={spell.parts} colors={colors} size="sm" />
@@ -59,29 +64,37 @@ export default function Spellbook() {
   const { data, setDraft, setPage, deleteSpell, patchSpell } = useStore();
   const [query, setQuery] = useState("");
   const [school, setSchool] = useState(""); // "" = every school
+  const [path, setPath] = useState(""); // "" = every path
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = [...data.spells]
       .filter((s) => !school || s.school === school)
+      .filter((s) => !path || s.path === path)
       .sort((a, b) => b.updatedAt - a.updatedAt);
     if (!q) return list;
     return list.filter(
       (s) =>
         s.name.toLowerCase().includes(q) ||
         (s.school ?? "").toLowerCase().includes(q) ||
+        (s.path ?? "").toLowerCase().includes(q) ||
         s.notes.toLowerCase().includes(q) ||
         (s.preamble ?? "").toLowerCase().includes(q) ||
         (s.texts ?? []).some((t) => t.value.toLowerCase().includes(q)) ||
         binaryOf(s.parts).includes(q) ||
         s.parts.some((p) => p.field.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
     );
-  }, [data.spells, query, school]);
+  }, [data.spells, query, school, path]);
 
   // Schools offered in the filter: the configured ones plus any that saved spells still carry.
   const schoolsInUse = useMemo(
     () => [...new Set([...data.schools, ...data.spells.map((s) => s.school)])].filter((x) => x && x.trim()),
     [data.schools, data.spells]
+  );
+
+  const pathsInUse = useMemo(
+    () => [...new Set([...data.paths, ...data.spells.map((s) => s.path)])].filter((x) => x && x.trim()),
+    [data.paths, data.spells]
   );
 
   const edit = (spell) => {
@@ -99,6 +112,7 @@ export default function Spellbook() {
       editingId: spell.id,
       name: spell.name,
       school: spell.school ?? "",
+      path: spell.path ?? "",
       preamble: spell.preamble ?? "",
       notes: spell.notes,
       selection,
@@ -133,6 +147,16 @@ export default function Spellbook() {
               ))}
             </select>
           )}
+          {pathsInUse.length > 0 && (
+            <select value={path} onChange={(e) => setPath(e.target.value)} aria-label="Filter by path">
+              <option value="">All paths</option>
+              {pathsInUse.map((x) => (
+                <option key={x} value={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             className="search"
             value={query}
@@ -142,7 +166,7 @@ export default function Spellbook() {
           <button
             className="primary"
             onClick={() => {
-              setDraft({ editingId: null, name: "", school: "", preamble: "", notes: "", selection: {}, texts: {}, layout: null, colors: null });
+              setDraft({ editingId: null, name: "", school: "", path: "", preamble: "", notes: "", selection: {}, texts: {}, layout: null, colors: null });
               setPage("quill");
             }}
           >
@@ -159,7 +183,7 @@ export default function Spellbook() {
           </button>
         </div>
       ) : shown.length === 0 ? (
-        <p className="hint">No spell matches{query ? ` “${query}”` : ""}{school ? ` in ${school}` : ""}.</p>
+        <p className="hint">No spell matches{query ? ` “${query}”` : ""}{school ? ` in ${school}` : ""}{path ? ` on the path ${path}` : ""}.</p>
       ) : (
         <div className="grid">
           {shown.map((s) => (

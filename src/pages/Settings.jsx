@@ -4,6 +4,7 @@ import {
   LAYOUTS,
   autoBits,
   choiceCats,
+  defaultPaths,
   defaultSchools,
   isText,
   mk,
@@ -17,7 +18,7 @@ import { exportText, importText } from "../lib/platform.js";
 import { useStore } from "../store.jsx";
 
 export default function Settings() {
-  const { data, setCategories, setSchools, resetCategories, setDefaultLayout, setDefaultColors, replaceAll } = useStore();
+  const { data, setCategories, setSchools, setPaths, resetCategories, setDefaultLayout, setDefaultColors, replaceAll } = useStore();
   const { categories } = data;
   // Only choice categories are drawn in the glyph, so only they have a colour.
   const choice = choiceCats(categories);
@@ -207,6 +208,38 @@ export default function Settings() {
               <button
                 onClick={() => {
                   if (window.confirm("Replace your schools with the default eight?")) setSchools(() => defaultSchools());
+                }}
+              >
+                Restore defaults
+              </button>
+            </div>
+          </div>
+
+          <div className="card">
+            <h3>Paths</h3>
+            <p className="hint">
+              A second label like School, picked in the Quill. It is not a category either, so it never
+              changes the binary, the glyph or the exported pages.
+            </p>
+            {data.paths.map((name, i) => (
+              <div className="field" key={i}>
+                <input
+                  value={name}
+                  placeholder="Path name"
+                  onChange={(e) => setPaths((xs) => xs.map((x, k) => (k === i ? e.target.value : x)))}
+                />
+                <button onClick={() => setPaths((xs) => moveItem(xs, i, -1))}>↑</button>
+                <button onClick={() => setPaths((xs) => moveItem(xs, i, 1))}>↓</button>
+                <button onClick={() => setPaths((xs) => xs.filter((_, k) => k !== i))}>✕</button>
+              </div>
+            ))}
+            <div className="toolbar">
+              <button className="add" onClick={() => setPaths((xs) => [...xs, ""])}>
+                + path
+              </button>
+              <button
+                onClick={() => {
+                  if (window.confirm("Replace your paths with the defaults?")) setPaths(() => defaultPaths());
                 }}
               >
                 Restore defaults

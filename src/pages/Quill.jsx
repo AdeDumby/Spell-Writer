@@ -45,6 +45,7 @@ export default function Quill() {
       id: keepId ? existing.id : uid(),
       name: draft.name.trim() || `Spell ${spells.length + (keepId ? 0 : 1)}`,
       school: draft.school,
+      path: draft.path,
       preamble: draft.preamble,
       notes: draft.notes,
       layout,
@@ -106,6 +107,19 @@ export default function Quill() {
                 <option value={draft.school}>{draft.school}</option>
               )}
               {[...new Set(data.schools.filter((x) => x.trim()))].map((x) => (
+                <option key={x} value={x}>
+                  {x}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="stack">
+            <span className="label">Path</span>
+            <select value={draft.path} onChange={(e) => patch({ path: e.target.value })}>
+              <option value="">— none —</option>
+              {draft.path && !data.paths.includes(draft.path) && <option value={draft.path}>{draft.path}</option>}
+              {[...new Set(data.paths.filter((x) => x.trim()))].map((x) => (
                 <option key={x} value={x}>
                   {x}
                 </option>
